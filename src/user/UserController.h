@@ -1,9 +1,10 @@
 #pragma once
+#include "../core/IController.h"
 #include "UserRepository.h"
 #include "UserView.h"
 #include <string>
 
-class UserController {
+class UserController : public IController {
     UserRepository& repo;
     UserView view;
     std::string hashPassword(const std::string& password) const;
@@ -16,5 +17,5 @@ public:
     void viewProfile();
     void updateProfile();
     void changePassword();
-    void run();
+    void run() override;
 };
