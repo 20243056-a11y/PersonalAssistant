@@ -3,6 +3,9 @@
 #include "user/UserRepository.h"
 #include "user/UserController.h"
 #include "user/UserView.h"
+#include "budget/BudgetRepository.h"
+#include "budget/ExpenseRepository.h"
+#include "budget/BudgetController.h"
 #include <iostream>
 #include <vector>
 
@@ -21,15 +24,17 @@ int main() {
     UserRepository userRepo("data/users.json");
     UserController userController(userRepo);
     UserView view;
+    BudgetRepository budgetRepo("data/budgets.json");
+    ExpenseRepository expenseRepo("data/expenses.json");
+    BudgetController budgetController(budgetRepo, expenseRepo);
 
     PlaceholderController appointments("Appointments & Tasks");
     PlaceholderController goals("Goals");
     PlaceholderController events("Events");
-    PlaceholderController budget("Budget & Expenses");
     PlaceholderController dashboard("Dashboard");
 
     std::vector<IController*> modules = {
-        &appointments, &goals, &events, &budget, &dashboard, &userController
+        &appointments, &goals, &events, &budgetController, &dashboard, &userController
     };
 
     bool running = true;
