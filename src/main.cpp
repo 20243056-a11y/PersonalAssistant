@@ -1,11 +1,16 @@
 #include "core/Session.h"
-#include "core/PlaceholderController.h"
+#include "core/JsonRepository.h"
+#include "appointment/ScheduleController.h"
+#include "goal/GoalController.h"
+#include "event/EventController.h"
+#include "dashboard/DashboardController.h"
 #include "user/UserRepository.h"
 #include "user/UserController.h"
 #include "user/UserView.h"
 #include "budget/BudgetRepository.h"
 #include "budget/ExpenseRepository.h"
 #include "budget/BudgetController.h"
+#include <filesystem>
 #include <iostream>
 #include <vector>
 
@@ -21,6 +26,8 @@ void showMainMenu() {
 }
 
 int main() {
+    std::filesystem::create_directories("data");
+
     UserRepository userRepo("data/users.json");
     UserController userController(userRepo);
     UserView view;
@@ -28,13 +35,23 @@ int main() {
     ExpenseRepository expenseRepo("data/expenses.json");
     BudgetController budgetController(budgetRepo, expenseRepo);
 
-    PlaceholderController appointments("Appointments & Tasks");
-    PlaceholderController goals("Goals");
-    PlaceholderController events("Events");
-    PlaceholderController dashboard("Dashboard");
+    JsonRepository<Appointment> appointmentRepo("data/appointments.json");
+    JsonRepository<Task> taskRepo("data/tasks.json");
+    JsonRepository<Goal> goalRepo("data/goals.json");
+    JsonRepository<Event> eventRepo("data/events.json");
+
+    AppointmentService appointmentService(appointmentRepo);
+    TaskService taskService(taskRepo);
+    DashboardService dashboardService(appointmentRepo, taskRepo, eventRepo, goalRepo,
+                                      budgetRepo, expenseRepo);
+
+    ScheduleController schedule(appointmentService, taskService);
+    GoalController goals(goalRepo);
+    EventController events(eventRepo);
+    DashboardController dashboard(dashboardService);
 
     std::vector<IController*> modules = {
-        &appointments, &goals, &events, &budgetController, &dashboard, &userController
+        &schedule, &goals, &events, &budgetController, &dashboard, &userController
     };
 
     bool running = true;
@@ -45,8 +62,11 @@ int main() {
             userController.registerUser();
         } else if (choice == 2) {
             if (!userController.login()) continue;
+            dashboard.showOverview(Session::getUserId());
             bool loggedIn = true;
             while (loggedIn) {
+                for (const auto& alert : events.getAlerts(Session::getUserId(), std::time(nullptr)))
+                    view.showMessage(alert);
                 showMainMenu();
                 int option = view.askChoice();
                 if (option >= 1 && option <= 6) {
